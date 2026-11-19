@@ -1,4 +1,4 @@
-public class DailyPlan{
+public class DailyPlan extends RentalPlan{
 
     private final double dailyRate;
 
@@ -9,12 +9,9 @@ public class DailyPlan{
         this.dailyRate=dailyRate;
     }
 
-
-    public double calculateAmount(long days){
-        if(days<=0){
-            throw new IllegalArgumentException("Days must be positive");
-        }
-        return dailyRate*days;        
+    @Override
+    protected double calculatePrice(long days) {
+        return dailyRate*days;
     }
 
 

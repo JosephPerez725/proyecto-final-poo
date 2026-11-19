@@ -18,7 +18,8 @@ public class Main {
         Customer ana= new Customer("Ana","C01");
         System.out.println(ana.getName());
 
-        Rental rental = new Rental(ana ,car,period);
+        DailyPlan dailyplan = new DailyPlan(100);
+        Rental rental = new Rental(ana, car, period, dailyplan);
         
         Customer ClienteDelAlquiler = rental.getCustomer();
         Vehicule autoDelAlquiler = rental.getVehicule();
@@ -32,9 +33,21 @@ public class Main {
 
         System.out.println(rental.getRentalPeriod().getStartDate());
 
-        DailyPlan dailyplan = new DailyPlan(100);
-        System.out.println(dailyplan.calculateAmount(period.getDays()));
+        
+        WeeklyPlan weeklyPlan = new WeeklyPlan(600);
+        System.out.println(weeklyPlan.calculateAmount(8));
+
+
+
+        System.out.println(rental.calculateAmount());
+
+
+
     }
+
+
+
+
 }
 
 
