@@ -31,6 +31,15 @@ public class RentalPeriod{
     return endDate;
     }
 
+    public boolean overlaps(RentalPeriod other) {
+         if (other == null) {
+            throw new IllegalArgumentException("Other period is required");
+        }
+
+        return startDate.isBefore(other.getEndDate())
+            && endDate.isAfter(other.getStartDate());
+    }
+
 
 
 }

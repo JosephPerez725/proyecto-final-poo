@@ -1,4 +1,5 @@
 public class Rental{
+    private final String id;
     private final Customer customer;
     private final Vehicule vehicule; 
     private final RentalPeriod rentalPeriod;
@@ -6,8 +7,12 @@ public class Rental{
     private final RentalPlan plan;
     private double finalAmount;
 
-    public Rental(Customer customer,Vehicule vehicule, RentalPeriod rentalPeriod, RentalPlan plan){
-         if (customer == null) {
+    public Rental(String id, Customer customer, Vehicule vehicule,
+                  RentalPeriod rentalPeriod, RentalPlan plan) {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("Rental id is required");
+        }
+        if (customer == null) {
             throw new IllegalArgumentException("Customer is required");
         }
         if (vehicule == null) {
@@ -19,10 +24,15 @@ public class Rental{
         if (plan == null) {
             throw new IllegalArgumentException("Rental plan is required");
         }
+        this.id = id;
         this.customer = customer;
         this.vehicule=vehicule;
         this.rentalPeriod=rentalPeriod;
         this.plan=plan;   
+    }
+
+    public String getId() {
+        return id;
     }
 
     public Customer getCustomer(){

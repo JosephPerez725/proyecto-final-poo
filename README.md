@@ -13,14 +13,14 @@
 | Campo | Descripción |
 |---|---|
 | **Nombre del proyecto:** | RutaRent – Sistema de reservas y alquiler de autos |
-| **Tipo de aplicación:** | ☐ Escritorio ☑ Web ☐ Móvil ☐ Otro: __________ |
-| **Lenguaje / entorno de desarrollo:** | Java 21 para el backend, HTML/CSS/JavaScript para el frontend y PostgreSQL con JDBC como opción propuesta de persistencia. Visual Studio Code y Ubuntu (WSL) para el desarrollo. |
+| **Tipo de aplicación:** | ☐ Escritorio ☐ Web ☐ Móvil ☑ Otro: Aplicación por terminal |
+| **Lenguaje / entorno de desarrollo:** | Java 21. Visual Studio Code y Ubuntu (WSL) para el desarrollo. |
 | **Repositorio Git (URL):** | https://github.com/JosephPerez725/proyecto-final-poo |
 | **Uso de Inteligencia Artificial:** | ☐ No ☑ Sí (describir a continuación) |
 
 **Si usas IA, explica brevemente cómo y en qué etapa contribuye:**
 
-> Usé ChatGPT para explorar ideas, estudiar conceptos de POO y preparar un borrador de la propuesta. Durante el desarrollo lo usaré como tutor para resolver dudas y revisar decisiones de diseño. Yo escribiré, probaré y defenderé el código.
+> Usé ChatGPT para explorar ideas, estudiar conceptos de POO y preparar la propuesta. Usé Codex para implementar y simplificar código del repositorio, el servicio y el menú, actualizar el arranque y ejecutar comprobaciones locales. La ayuda de IA incluyó cambios directos en el código.
 
 ---
 
@@ -28,8 +28,8 @@
 
 ### Resumen breve
 
-> RutaRent es una aplicación web para el encargado de una agencia de alquiler de autos.  
-> Permite reservar un vehículo para un cliente, registrar su entrega y cerrar el alquiler cuando se devuelve.  
+> RutaRent es una aplicación por terminal escrita en Java 21 para el encargado de una agencia de alquiler de autos.
+> Permite reservar un vehículo para un cliente, listar los alquileres, registrar la entrega y cerrar el alquiler cuando se devuelve.
 > El sistema ayuda a evitar reservas superpuestas para el mismo auto y calcula el importe final según el plan contratado.
 
 ### Objetivos principales
@@ -52,24 +52,22 @@ Marca los que planeas usar:
 - [x] Polimorfismo
 - [x] Interfaces o clases abstractas
 
-**Aplicación prevista.** `Rental` representa cada alquiler y vincula un cliente, un vehículo, un período y el plan contratado. El constructor valida los datos iniciales. Las operaciones de entrega y devolución protegen el estado del alquiler. La clase abstracta `RentalPlan` concentrará la validación común de los días y delegará el cálculo a `DailyPlan` y `WeeklyPlan`. El cierre del alquiler invoca el cálculo a través de `RentalPlan`.
+**Modelo de dominio.** `Rental` identifica cada alquiler y vincula un `Customer`, un `Vehicule`, un `RentalPeriod` y un `RentalPlan`. `RentalStatus` define los estados `RESERVED`, `ACTIVE` y `CLOSED`. `Rental` controla las transiciones y calcula el importe final al cerrar el alquiler. La clase abstracta `RentalPlan` valida la cantidad de días y delega el cálculo a `DailyPlan` o `WeeklyPlan`.
 
-**Bajo acoplamiento.** `RentalRepository` define las operaciones para consultar y guardar alquileres. `JdbcRentalRepository` implementará esas operaciones con SQL. `RentalService` recibirá el repositorio por constructor y coordinará la consulta de disponibilidad y el registro de los cambios. La API HTTP recibirá las solicitudes del formulario y devolverá el resultado o un mensaje de validación.
+**Repositorio y servicio.** `RentalRepository` define cómo guardar, buscar y listar alquileres. `InMemoryRentalRepository` implementa esas operaciones con un `ArrayList`. `RentalService` usa el repositorio para rechazar identificadores repetidos y reservas que se superponen con alquileres reservados o activos del mismo vehículo. También coordina la entrega y la devolución.
 
-**Portabilidad y accesibilidad.** La configuración de conexión se leerá desde el entorno del backend. El formulario tendrá etiquetas visibles asociadas a cada campo, navegación por teclado y mensajes de error en texto. Las comprobaciones usarán fechas conocidas para verificar cruces, transiciones de estado y ambos planes de cobro.
+**Interfaz por terminal.** `Main` crea el repositorio, el servicio y `ConsoleApp`. `ConsoleApp` lee las opciones y los datos con `Scanner`, valida la entrada y muestra resultados o mensajes de error.
 
 ### Persistencia de datos
 
 - [ ] Archivos locales
-- [x] Base de datos
-- [ ] En memoria (temporal)
+- [ ] Base de datos
+- [x] En memoria (temporal)
 - [ ] Otro: __________
 
-**Capa objetivo.** Aplicación web con un formulario y una lista de alquileres, una API HTTP en Java 21 y persistencia en una base de datos relacional. La demostración recorrerá una reserva, su entrega y devolución desde el navegador. Después de reiniciar el backend se verificará que el registro permanezca en la base de datos.
+Los alquileres se guardan en memoria durante la ejecución. Al salir del programa se pierden todos los datos registrados.
 
-**Configuración de conexión.** El backend leerá `DB_URL`, `DB_USER` y `DB_PASSWORD` de su entorno. Se documentarán los nombres de las variables y ejemplos sin credenciales reales.
-
-**Diagrama inicial de clases**
+**Diagrama de clases**
 
 ```mermaid
 classDiagram
@@ -79,16 +77,25 @@ classDiagram
     }
     class RentalRepository {
         <<interface>>
+        +save(rental)
+        +findById(id)
+        +findAll()
     }
+    Main ..> InMemoryRentalRepository
+    Main ..> RentalService
+    Main ..> ConsoleApp
+    ConsoleApp --> RentalService
+    RentalService --> RentalRepository
+    RentalService ..> Rental
+    RentalRepository <|.. InMemoryRentalRepository
+    InMemoryRentalRepository --> Rental : almacena
     RentalPlan <|-- DailyPlan
     RentalPlan <|-- WeeklyPlan
-    Rental --> RentalPlan : plan contratado
-    Rental --> Customer : cliente
-    Rental --> Vehicle : vehículo
-    Rental *-- RentalPeriod : período reservado
-    RentalService ..> Rental
-    RentalService --> RentalRepository
-    RentalRepository <|.. JdbcRentalRepository
+    Rental --> RentalPlan
+    Rental --> Customer
+    Rental --> Vehicule
+    Rental --> RentalPeriod
+    Rental --> RentalStatus
 ```
 
 ---
@@ -97,9 +104,21 @@ classDiagram
 
 | Nº | Nombre de la funcionalidad | Descripción breve | Estado actual |
 |---|---|---|---|
-| 1 | Registrar reserva | Vincula cliente, vehículo, fechas y plan de cobro. Rechaza fechas inválidas y reservas que se crucen para el mismo vehículo. | ☑ Planeada ☐ En desarrollo |
-| 2 | Registrar entrega | Registra la entrega del vehículo y cambia el estado de la reserva a alquiler activo. | ☑ Planeada ☐ En desarrollo |
-| 3 | Registrar devolución | Comprueba que el alquiler esté activo, calcula el importe según el plan contratado y registra el cierre. | ☑ Planeada ☐ En desarrollo |
+| 1 | Registrar reserva | Registra el ID del alquiler, el cliente, el vehículo, las fechas y el plan. Rechaza IDs repetidos y cruces con reservas o alquileres activos del mismo vehículo. Los períodos consecutivos se permiten. | ☐ Planeada ☐ En desarrollo ☑ Implementada |
+| 2 | Registrar entrega | Busca el alquiler por ID y cambia su estado de `RESERVED` a `ACTIVE`. | ☐ Planeada ☐ En desarrollo ☑ Implementada |
+| 3 | Registrar devolución | Cierra un alquiler activo y calcula el importe según el plan. El plan diario cobra 100 por día y el semanal 600 por semana iniciada. | ☐ Planeada ☐ En desarrollo ☑ Implementada |
+| 4 | Listar alquileres | Muestra el ID, el cliente, el vehículo, las fechas y el estado de cada alquiler. Muestra el importe final al listar un alquiler cerrado. | ☐ Planeada ☐ En desarrollo ☑ Implementada |
+| 5 | Salir | Termina la aplicación y descarta los datos almacenados en memoria. | ☐ Planeada ☐ En desarrollo ☑ Implementada |
+
+### Compilación y ejecución
+
+Con el JDK 21 instalado, ejecuta desde la raíz del proyecto:
+
+```bash
+javac -d out src/*.java && java -cp out Main
+```
+
+Introduce una opción del menú y pulsa Enter. Para reservar, introduce las fechas en formato `YYYY-MM-DD`. Usa el identificador del alquiler para registrar su entrega o devolución. La opción `0` termina la sesión.
 
 > *(Agrega más filas si lo necesitas.)*
 
@@ -111,8 +130,8 @@ Declaro que:
 
 - Entiendo los criterios de evaluación establecidos en las rúbricas.
 - Presentaré una demostración funcional del proyecto.
-- Defenderé el código que yo mismo implementé y explicaré las clases y métodos principales.
-- Si usé herramientas de IA, comprendo su funcionamiento y las adapté al contexto del proyecto.
+- Defenderé el código del proyecto y explicaré las clases y métodos principales, incluidas las partes desarrolladas con ayuda de IA.
+- Si usé herramientas de IA, explicaré cómo las utilicé y cómo adapté sus aportes al proyecto.
 
 **Firma (nombre completo):** Alberth Said Joseph Perez Nina
 
