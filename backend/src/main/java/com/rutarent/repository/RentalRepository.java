@@ -1,4 +1,6 @@
-package com.rutarent;
+package com.rutarent.repository;
+
+import com.rutarent.model.Rental;
 
 import java.util.List;
 

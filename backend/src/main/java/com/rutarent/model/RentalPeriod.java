@@ -1,4 +1,4 @@
-package com.rutarent;
+package com.rutarent.model;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -15,7 +15,7 @@ public class RentalPeriod{
             throw new IllegalArgumentException("End date is required");
         }
         if (!endDate.isAfter(startDate)){
-            throw new IllegalArgumentException("End date must be after start date");
+            throw new IllegalArgumentException("La devolución debe ser posterior al retiro.");
         }
         this.startDate = startDate;
         this.endDate = endDate;

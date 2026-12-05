@@ -1,4 +1,4 @@
-package com.rutarent;
+package com.rutarent.model;
 
 public class Vehicule{
     private final String id;

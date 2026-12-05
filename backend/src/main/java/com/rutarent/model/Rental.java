@@ -1,4 +1,8 @@
-package com.rutarent;
+package com.rutarent.model;
+
+import com.rutarent.plan.RentalPlan;
+
+import java.time.LocalDate;
 
 public class Rental{
     private final String id;
@@ -8,6 +12,7 @@ public class Rental{
     private RentalStatus status = RentalStatus.RESERVED;
     private final RentalPlan plan;
     private double finalAmount;
+    private LocalDate returnDate;
 
     public Rental(String id, Customer customer, Vehicule vehicule,
                   RentalPeriod rentalPeriod, RentalPlan plan) {
@@ -33,6 +38,24 @@ public class Rental{
         this.plan=plan;   
     }
 
+    public static Rental restore(String id, Customer customer, Vehicule vehicule,
+                                 RentalPeriod period, RentalPlan plan, RentalStatus status,
+                                 LocalDate returnDate, double finalAmount) {
+        Rental rental = new Rental(id, customer, vehicule, period, plan);
+        rental.status = status;
+        rental.returnDate = returnDate;
+        rental.finalAmount = finalAmount;
+        return rental;
+    }
+
+    public RentalPlan getPlan() {
+        return plan;
+    }
+
+    public LocalDate getReturnDate() {
+        return returnDate;
+    }
+
     public String getId() {
         return id;
     }
@@ -47,7 +70,7 @@ public class Rental{
 
     public void deliver(){
         if(status!=RentalStatus.RESERVED){
-            throw new IllegalStateException("Only a reserved  rental can be delivered");
+            throw new IllegalStateException("Solo se puede entregar un alquiler reservado.");
         }
         status=RentalStatus.ACTIVE;
     }
@@ -66,11 +89,21 @@ public class Rental{
 
 
     public void close(){
+        close(rentalPeriod.getEndDate());
+    }
+
+    public void close(LocalDate actualReturnDate) {
         if(status != RentalStatus.ACTIVE){
-            throw new IllegalStateException("Only an active rental can be closed");
+            throw new IllegalStateException("Solo se puede devolver un alquiler activo.");
         }
 
-        finalAmount = calculateAmount();
+        new RentalPeriod(rentalPeriod.getStartDate(), actualReturnDate);
+        double amount = calculateAmount();
+        if (!Double.isFinite(amount) || amount >= 1_000_000_000_000d) {
+            throw new IllegalArgumentException("El importe final supera el máximo permitido.");
+        }
+        finalAmount = amount;
+        returnDate = actualReturnDate;
         status = RentalStatus.CLOSED;
 
     }

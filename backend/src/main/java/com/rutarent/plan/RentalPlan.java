@@ -1,4 +1,4 @@
-package com.rutarent;
+package com.rutarent.plan;
 
 public abstract class RentalPlan{
     

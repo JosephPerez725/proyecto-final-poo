@@ -1,4 +1,4 @@
-package com.rutarent;
+package com.rutarent.plan;
 
 public class WeeklyPlan extends RentalPlan{
     
@@ -10,6 +10,10 @@ public class WeeklyPlan extends RentalPlan{
             throw new IllegalArgumentException("Weekly rate must be positive");
         }
         this.weeklyRate=weeklyRate; 
+    }
+
+    public double getRate() {
+        return weeklyRate;
     }
 
     @Override

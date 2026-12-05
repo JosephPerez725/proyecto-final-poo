@@ -1,73 +1,67 @@
-# Propuesta Inicial de Proyecto – Programación Orientada a Objetos
+# RutaRent
 
-**Carrera:** Ingeniería de Software  
-**Materia:** Programación II  
-**Periodo:** Segundo Parcial / Proyecto Final  
-**Estudiante(s):** Alberth Said Joseph Perez Nina  
-**Fecha de entrega:** 2026-11-13
+> Para la defensa: [usuario y dos flujos](docs/flujos.md). El historial de decisiones y uso de IA está en [BITACORA-IA.md](BITACORA-IA.md).
 
----
 
-## 1. Datos Generales del Proyecto
+Aplicación web para gestionar reservas, entregas y devoluciones de vehículos. La página usa una API Java 21 con Spring Boot; los clientes, vehículos y alquileres viven en PostgreSQL mediante JDBC. El importe lo calcula Java según el **período contratado**: días enteros para el plan diario y semanas iniciadas para el plan semanal. La fecha real de devolución se guarda sin modificar el precio acordado.
 
-| Campo | Descripción |
-|---|---|
-| **Nombre del proyecto:** | RutaRent – Sistema de reservas y alquiler de autos |
-| **Tipo de aplicación:** | ☐ Escritorio ☐ Web ☐ Móvil ☑ Otro: Aplicación por terminal |
-| **Lenguaje / entorno de desarrollo:** | Java 21. Visual Studio Code y Ubuntu (WSL) para el desarrollo. |
-| **Repositorio Git (URL):** | https://github.com/JosephPerez725/proyecto-final-poo |
-| **Uso de Inteligencia Artificial:** | ☐ No ☑ Sí (describir a continuación) |
+La aplicación actual está en `backend/src/main/java/com/rutarent` y la página en `backend/src/main/resources/static`. La carpeta `src` de la raíz contiene una versión antigua de consola conservada como antecedente; no participa en Spring Boot.
 
-**Si usas IA, explica brevemente cómo y en qué etapa contribuye:**
+La [propuesta inicial](docs/propuesta-inicial.md) se conserva como antecedente; describía una versión anterior por terminal.
 
-> Usé ChatGPT para explorar ideas, estudiar conceptos de POO y preparar la propuesta. Usé Codex para implementar y simplificar código del repositorio, el servicio y el menú, actualizar el arranque y ejecutar comprobaciones locales. La ayuda de IA incluyó cambios directos en el código.
+## Requisitos
 
----
+- Java 21 y Maven Wrapper (`backend/mvnw`).
+- PostgreSQL en Windows, con acceso de administrador para la instalación inicial. El diagnóstico previo encontró una instancia en `127.0.0.1:5432`; confirma en pgAdmin el puerto de la instancia que contiene la base antes de hacer cambios.
+- WSL 2 con red reflejada. En `%USERPROFILE%\.wslconfig`, configura `networkingMode=mirrored` bajo `[wsl2]`. Aplica el cambio con `wsl --shutdown` desde Windows y comprueba el modo con `wslinfo --networking-mode` en Ubuntu.
 
-## 2. Descripción del Proyecto
+## Preparar PostgreSQL una vez
 
-### Resumen breve
+La aplicación usa la base `rutarent`, el esquema `rutarent` y el usuario `rutarent_app`. Los SQL no contienen contraseñas. **«PostgreSQL 16» y «RutaRent local» en pgAdmin son nombres de conexiones guardadas**: antes de crear una base o restablecer un usuario, comprueba en las propiedades de cada conexión su host y puerto y confirma cuál contiene tus datos. Si el usuario y la base ya existen en el servidor correcto, salta su creación.
 
-> RutaRent es una aplicación por terminal escrita en Java 21 para el encargado de una agencia de alquiler de autos.
-> Permite reservar un vehículo para un cliente, listar los alquileres, registrar la entrega y cerrar el alquiler cuando se devuelve.
-> El sistema ayuda a evitar reservas superpuestas para el mismo auto y calcula el importe final según el plan contratado.
+Desde WSL, situado en la raíz del repositorio, aplica el SQL de roles en **la instancia correcta** de Windows con un usuario administrador. Los ejemplos usan el puerto `5432` encontrado anteriormente; cámbialo solo si comprobaste que la base está en otro:
 
-### Objetivos principales
+```bash
+"/mnt/c/Program Files/PostgreSQL/16/bin/psql.exe" -X -h 127.0.0.1 -p 5432 -U postgres -d postgres -f "$(wslpath -w "$PWD/database/bootstrap.sql")"
+"/mnt/c/Program Files/PostgreSQL/16/bin/psql.exe" -X -h 127.0.0.1 -p 5432 -U postgres -d postgres
+```
 
-1. Registrar reservas de vehículos por cliente y fechas, validando la disponibilidad del auto.
-2. Registrar la entrega del vehículo y controlar los cambios de estado del alquiler.
-3. Registrar la devolución y calcular el importe final aplicando el plan diario o semanal contratado.
+En la sesión interactiva `psql`, ejecuta `\password rutarent_app` para definir o restablecer su contraseña **sin escribirla en Git**. Si la base todavía no existe, ejecuta `CREATE DATABASE rutarent;`. Sal con `\q`. Luego aplica el esquema y los registros de demostración desde la raíz:
 
----
+```bash
+"/mnt/c/Program Files/PostgreSQL/16/bin/psql.exe" -X -h 127.0.0.1 -p 5432 -U postgres -d rutarent -f "$(wslpath -w "$PWD/database/schema.sql")"
+"/mnt/c/Program Files/PostgreSQL/16/bin/psql.exe" -X -h 127.0.0.1 -p 5432 -U postgres -d rutarent -f "$(wslpath -w "$PWD/database/seed.sql")"
+```
 
-## 3. Diseño Técnico y Aplicación de POO
+`database/seed.sql` añade dos clientes y dos vehículos opcionales para la demostración; volver a ejecutarlo no duplica sus identificadores. También puedes crear ambos desde la página sin ejecutar el archivo de semillas. Si no puedes entrar como administrador, recupera el acceso primero: no cambies a ciegas otro servidor ni adivines contraseñas.
 
-### Principios de POO aplicados
+## Ejecutar
 
-Marca los que planeas usar:
+Desde Ubuntu (WSL), abre la carpeta `backend` e introduce la contraseña de `rutarent_app` cuando se solicite. Spring Boot se conecta directamente a PostgreSQL de Windows por `jdbc:postgresql://127.0.0.1:5432/rutarent`.
 
-- [x] Encapsulamiento (atributos privados y métodos públicos)
-- [x] Uso de constructores
-- [x] Herencia
-- [x] Polimorfismo
-- [x] Interfaces o clases abstractas
+```bash
+cd '/mnt/c/Users/hp omen/proyecto-final-poo/backend'
+read -rsp 'Contraseña de rutarent_app: ' SPRING_DATASOURCE_PASSWORD
+printf '\n'
+export SPRING_DATASOURCE_PASSWORD
+bash ./mvnw spring-boot:run
+```
 
-**Modelo de dominio.** `Rental` identifica cada alquiler y vincula un `Customer`, un `Vehicule`, un `RentalPeriod` y un `RentalPlan`. `RentalStatus` define los estados `RESERVED`, `ACTIVE` y `CLOSED`. `Rental` controla las transiciones y calcula el importe final al cerrar el alquiler. La clase abstracta `RentalPlan` valida la cantidad de días y delega el cálculo a `DailyPlan` o `WeeklyPlan`.
+Abre `http://localhost:8080/`. Comprueba `http://localhost:8080/api/health` (debe responder `{"status":"ok","database":true,"domainConnected":true}`), `/api/customers` y `/api/vehicles`. La página HTML puede cargarse aunque PostgreSQL no esté disponible; los tres endpoints confirman más partes del arranque. Si Spring devuelve HTTP 503, revisa el error JDBC real en su terminal; SQLSTATE `28P01` indica autenticación rechazada.
 
-**Repositorio y servicio.** `RentalRepository` define cómo guardar, buscar y listar alquileres. `InMemoryRentalRepository` implementa esas operaciones con un `ArrayList`. `RentalService` usa el repositorio para rechazar identificadores repetidos y reservas que se superponen con alquileres reservados o activos del mismo vehículo. También coordina la entrega y la devolución.
+## Usar
 
-**Interfaz por terminal.** `Main` crea el repositorio, el servicio y `ConsoleApp`. `ConsoleApp` lee las opciones y los datos con `Scanner`, valida la entrada y muestra resultados o mensajes de error.
+1. En **Clientes**, pulsa **Nuevo cliente**, introduce identificador y nombre, y guarda. En **Vehículos**, pulsa **Nuevo vehículo**, introduce identificador, modelo y placa, y guarda. Ambos se almacenan en PostgreSQL y aparecen en sus listas.
+2. En **Alquileres**, pulsa **Nueva reserva**, elige el cliente y vehículo que registraste y las fechas. Pulsa **Consultar disponibilidad**: Java responde si ya existe una reserva o alquiler activo del mismo vehículo con fechas superpuestas. Elige un plan diario o semanal, introduce una tarifa y guarda. La base también impide reservas simultáneas que se crucen.
+3. Localiza la reserva por su ID y pulsa **Entregar**. El estado cambia de `RESERVED` a `ACTIVE`.
+4. Pulsa **Devolver**, indica la fecha real, y comprueba que el estado cambie a `CLOSED`. El monto final mantiene el importe del período contratado.
+5. Usa la búsqueda y filtros para localizar el alquiler después de recargar o reiniciar Spring Boot. La base PostgreSQL conserva los datos.
 
-### Persistencia de datos
+Ejemplo: del 1 al 6 de diciembre son cinco días contratados; con tarifa diaria Bs 180,50 se cobran **Bs 902,50**, incluso si se devuelve el 3 de diciembre. Ocho días contratados con Bs 1.200 por semana se cobran **Bs 2.400** (dos semanas iniciadas). La aplicación no aplica automáticamente descuentos por devolución temprana ni recargos por demora.
 
-- [ ] Archivos locales
-- [ ] Base de datos
-- [x] En memoria (temporal)
-- [ ] Otro: __________
+Los recorridos de presentación, incluidos conflictos y reinicio, están en [docs/flujos.md](docs/flujos.md).
 
-Los alquileres se guardan en memoria durante la ejecución. Al salir del programa se pierden todos los datos registrados.
-
-**Diagrama de clases**
+## Código y POO
 
 ```mermaid
 classDiagram
@@ -81,68 +75,25 @@ classDiagram
         +findById(id)
         +findAll()
     }
-    Main ..> InMemoryRentalRepository
-    Main ..> RentalService
-    Main ..> ConsoleApp
-    ConsoleApp --> RentalService
+    RentalController --> RentalService
+    RentalController --> JdbcCustomerRepository
+    RentalController --> JdbcVehicleRepository
     RentalService --> RentalRepository
-    RentalService ..> Rental
+    RentalRepository <|.. JdbcRentalRepository
     RentalRepository <|.. InMemoryRentalRepository
-    InMemoryRentalRepository --> Rental : almacena
-    RentalPlan <|-- DailyPlan
-    RentalPlan <|-- WeeklyPlan
-    Rental --> RentalPlan
     Rental --> Customer
     Rental --> Vehicule
     Rental --> RentalPeriod
     Rental --> RentalStatus
+    Rental --> RentalPlan
+    RentalPlan <|-- DailyPlan
+    RentalPlan <|-- WeeklyPlan
 ```
 
----
+`RentalController` recibe HTTP; `RentalService` coordina reservas y estados; `Rental` controla entrega, cierre y cobro; `RentalRepository` separa el servicio del almacenamiento. `JdbcRentalRepository` usa PostgreSQL en la aplicación, mientras `InMemoryRentalRepository` sirve para probar reglas sin base. `DailyPlan` y `WeeklyPlan` implementan el precio según la misma interfaz abstracta.
 
-## 4. Funcionalidades Principales
+## Comprobación y límites
 
-| Nº | Nombre de la funcionalidad | Descripción breve | Estado actual |
-|---|---|---|---|
-| 1 | Registrar reserva | Registra el ID del alquiler, el cliente, el vehículo, las fechas y el plan. Rechaza IDs repetidos y cruces con reservas o alquileres activos del mismo vehículo. Los períodos consecutivos se permiten. | ☐ Planeada ☐ En desarrollo ☑ Implementada |
-| 2 | Registrar entrega | Busca el alquiler por ID y cambia su estado de `RESERVED` a `ACTIVE`. | ☐ Planeada ☐ En desarrollo ☑ Implementada |
-| 3 | Registrar devolución | Cierra un alquiler activo y calcula el importe según el plan. El plan diario cobra 100 por día y el semanal 600 por semana iniciada. | ☐ Planeada ☐ En desarrollo ☑ Implementada |
-| 4 | Listar alquileres | Muestra el ID, el cliente, el vehículo, las fechas y el estado de cada alquiler. Muestra el importe final al listar un alquiler cerrado. | ☐ Planeada ☐ En desarrollo ☑ Implementada |
-| 5 | Salir | Termina la aplicación y descarta los datos almacenados en memoria. | ☐ Planeada ☐ En desarrollo ☑ Implementada |
+Las pruebas de dominio están en `backend/src/test/java/com/rutarent/RentalServiceTests.java`; el comando previsto es `cd backend && bash ./mvnw test`. El resultado de una prueba local con la base real debe anotarse en `BITACORA-IA.md` después de ejecutarla.
 
-### Compilación y ejecución
-
-Con el JDK 21 instalado, ejecuta desde la raíz del proyecto:
-
-```bash
-javac -d out src/*.java && java -cp out Main
-```
-
-Introduce una opción del menú y pulsa Enter. Para reservar, introduce las fechas en formato `YYYY-MM-DD`. Usa el identificador del alquiler para registrar su entrega o devolución. La opción `0` termina la sesión.
-
-> *(Agrega más filas si lo necesitas.)*
-
----
-
-## 5. Compromiso del Estudiante
-
-Declaro que:
-
-- Entiendo los criterios de evaluación establecidos en las rúbricas.
-- Presentaré una demostración funcional del proyecto.
-- Defenderé el código del proyecto y explicaré las clases y métodos principales, incluidas las partes desarrolladas con ayuda de IA.
-- Si usé herramientas de IA, explicaré cómo las utilicé y cómo adapté sus aportes al proyecto.
-
-**Firma (nombre completo):** Alberth Said Joseph Perez Nina
-
----
-
-## 6. Validación del Docente *(completa el profesor)*
-
-| Campo | Detalle |
-|---|---|
-| **Visto bueno del docente:** | ☐ Aprobado para desarrollar ☐ Requiere ajustes ☐ Rechazado |
-| **Comentarios / Observaciones:** | |
-| **Firma docente:** | |
-| **Fecha de revisión:** | |
-
+El uso de IA y las decisiones aceptadas o rechazadas se documentan en [BITACORA-IA.md](BITACORA-IA.md).

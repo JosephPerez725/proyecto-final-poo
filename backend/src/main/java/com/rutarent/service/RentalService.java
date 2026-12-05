@@ -1,7 +1,19 @@
-package com.rutarent;
+package com.rutarent.service;
 
+import com.rutarent.model.Customer;
+import com.rutarent.model.Rental;
+import com.rutarent.model.RentalPeriod;
+import com.rutarent.model.RentalStatus;
+import com.rutarent.model.Vehicule;
+import com.rutarent.plan.RentalPlan;
+import com.rutarent.repository.RentalRepository;
+
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
 import java.util.List;
 
+@Service
 public class RentalService {
     private final RentalRepository repository;
 
@@ -20,24 +32,34 @@ public class RentalService {
             throw new IllegalArgumentException("Rental id already exists: " + id);
         }
 
-        for (Rental existing : repository.findAll()) {
-            RentalStatus status = existing.getStatus();
-            if ((status == RentalStatus.RESERVED || status == RentalStatus.ACTIVE)
-                    && existing.getVehicule().getId().equals(vehicule.getId())
-                    && existing.getRentalPeriod().overlaps(rentalPeriod)) {
-                throw new IllegalStateException(
-                        "Vehicle already booked for this period: " + vehicule.getId());
-            }
+        if (!isAvailable(vehicule, rentalPeriod)) {
+            throw new IllegalStateException(
+                    "El vehículo ya está reservado en esas fechas: " + vehicule.getId());
         }
 
         repository.save(rental);
         return rental;
     }
 
+    public boolean isAvailable(Vehicule vehicule, RentalPeriod period) {
+        if (vehicule == null || period == null) {
+            throw new IllegalArgumentException("Indica un vehículo y un período válido.");
+        }
+        for (Rental existing : repository.findAll()) {
+            RentalStatus status = existing.getStatus();
+            if ((status == RentalStatus.RESERVED || status == RentalStatus.ACTIVE)
+                    && existing.getVehicule().getId().equals(vehicule.getId())
+                    && existing.getRentalPeriod().overlaps(period)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public Rental getById(String id) {
         Rental rental = repository.findById(id);
         if (rental == null) {
-            throw new IllegalArgumentException("Rental not found: " + id);
+            throw new IllegalArgumentException("No se encontró el alquiler: " + id);
         }
         return rental;
     }
@@ -49,6 +71,12 @@ public class RentalService {
     public void deliver(String id) {
         Rental rental = getById(id);
         rental.deliver();
+        repository.save(rental);
+    }
+
+    public void close(String id, LocalDate returnDate) {
+        Rental rental = getById(id);
+        rental.close(returnDate);
         repository.save(rental);
     }
 
